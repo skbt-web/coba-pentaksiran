@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ms" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Dashboard Guru & Pengurusan Markah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons (SVG-based) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                display: block !important;
+                background: white;
+                color: black;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden text-slate-800">
+
+    <!-- LOGIN PAGE -->
+    <div id="login-page" class="min-h-screen bg-emerald-50 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-emerald-100">
+            <div class="bg-emerald-600 p-8 text-white text-center">
+              <!-- LOGO SEKOLAH (logo.png dari GitHub/Folder Tempatan) -->
+                <div class="bg-white w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg overflow-hidden border-2 border-white">
+                    <img src="logo.png" alt="Logo SK Bukit Tongkat" class="w-20 h-20 object-contain" onerror="this.src='https://placehold.co/100x100?text=LOGO'">
+                </div>
+                <h1 class="text-2xl font-bold uppercase tracking-tight">Sistem Pentaksiran & UASA</h1>
+                <p class="opacity-80">SK Bukit Tongkat (JBA2054)</p>
+            </div>
+            
+            <div class="p-8 space-y-6">
+                <div id="login-error" class="hidden bg-red-50 text-red-600 p-3 rounded-lg text-sm border border-red-100"></div>
+                <form id="login-form" class="space-y-5">
+                    <div class="space-y-2">
+                        <label class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                            <i class="fa-solid fa-envelope text-emerald-600"></i> Emel DELIMa
+                        </label>
+                        <input id="email" type="email" required class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="g-xxxxxxxx@moe-dl.edu.my">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                            <i class="fa-solid fa-lock text-emerald-600"></i> Kata Laluan
+                        </label>
+                        <input id="password" type="password" required class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="********">
+                    </div>
+                    <div class="grid grid-cols-1 gap-3">
+                        <!-- Butang Log Masuk Guru -->
+                        <button type="button" onclick="handleLogin('guru')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition-all shadow-md">
+                            Log Masuk Guru
+                        </button>
+                        <!-- Butang Guru Kelas (Letak di bawah Log Masuk Guru) -->
+                        <button type="button" onclick="handleLogin('guru_kelas')" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-chalkboard-user"></i> Log Masuk Guru Kelas
+                        </button>
+                        <!-- Butang Admin -->
+                        <button type="button" onclick="handleLogin('admin')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-shield"></i> Admin
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP LAYOUT (HIDDEN BY DEFAULT) -->
+    <div id="app-container" class="hidden min-h-screen flex">
+         <!-- Overlay untuk Mobile Sidebar -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+        <!-- Bar Sisi (Sidebar) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-white border-r border-slate-200 flex flex-col justify-between no-print shrink-0 z-50 closed lg:translate-x-0">
+            <div class="p-6 overflow-y-auto space-y-5 hide-scrollbar flex-1">
+                <div class="flex items-center justify-between mb-10 px-2 lg:block">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white p-1 rounded-lg shadow-sm border border-emerald-100 shrink-0">
+                            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain" onerror="this.src='https://placehold.co/40x40?text=LOGO'">
+                        </div>
+                        <span class="font-bold text-gray-800 text-lg uppercase leading-tight">SK Bukit<br/>Tongkat</span>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-slate-400 hover:bg-slate-100 rounded-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="border-b border-slate-100 pb-3">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-sliders mr-2 text-primary-600"></i> Tapisan Tetapan Dashboard
+                    </h2>
+                </div>
+
+                <!-- 1. TAHUN -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase">1. Tahun Sesi</label>
+                    <div class="relative">
+                        <select id="filter-tahun" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 2. PILIHAN KELAS -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase">2. Pilihan Kelas</label>
+                    <div class="relative">
+                        <select id="filter-kelas" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="1 AR-RAZI" selected>1 AR-RAZI</option>
+                            <option value="1 Al-KHAWARIZMI">1 Al-KHAWARIZMI</option>
+                            <option value="2 AR-RAZI">2 AR-RAZI</option>
+                            <option value="2 AL-KHAWARIZMI">2 AL-KHAWARIZMI</option>
+                            <option value="3 AR-RAZI">3 AR-RAZI</option>
+                            <option value="3 AL-KHAWARIZMI">3 AL-KHAWARIZMI</option>
+                            <option value="4 AR-RAZI">4 AR-RAZI</option>
+                            <option value="4 AL-KHAWARIZMI">4 AL-KHAWARIZMI</option>
+                            <option value="5 AR-RAZI">5 AR-RAZI</option>
+                            <option value="6 AR-RAZI">6 AR-RAZI</option>
+                            <option value="7 AL-KHAWARIZMI">7 AL-KHAWARIZMI</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 3. JENIS UJIAN -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase">3. Jenis Ujian</label>
+                    <div class="relative">
+                        <select id="filter-ujian" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="PENTAKSIRAN SUMATIF 1" selected>PENTAKSIRAN SUMATIF 1</option>
+                            <option value="UJIAN AKHIR SESI AKADEMIK (UASA)">UJIAN AKHIR SESI AKADEMIK (UASA)</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 4. SUBJEK -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase">4. Subjek</label>
+                    <div class="relative">
+                        <select id="filter-subjek" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="BAHASA MELAYU" selected>BAHASA MELAYU</option>
+                            <option value="BAHASA INGGERIS">BAHASA INGGERIS</option>
+                            <option value="SAINS">SAINS</option>
+                            <option value="MATEMATIK">MATEMATIK</option>
+                            <option value="PENDIDIKAN ISLAM">PENDIDIKAN ISLAM</option>
+                            <option value="BAHASA ARAB">BAHASA ARAB</option>
+                            <option value="MUZIK">MUZIK</option>
+                            <option value="PENDIDIKAN JASMANI DAN KESIHATAN">PENDIDIKAN JASMANI DAN KESIHATAN</option>
+                            <option value="PENDIDIKAN SENI DAN VISUAL">PENDIDIKAN SENI DAN VISUAL</option>
+                            <option value="REKA BENTUK DAN TEKNOLOGI">REKA BENTUK DAN TEKNOLOGI</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 5. NAMA GURU -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase">5. Nama Guru Mata Pelajaran</label>
+                    <div class="relative">
+                        <select id="filter-guru" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="MAZUIN BINTI AHMAD KAMIL" selected>MAZUIN BINTI AHMAD KAMIL</option>
+                            <option value="MOHD KAMAL BIN MOHD SHAH">MOHD KAMAL BIN MOHD SHAH</option>
+                            <option value="NOR AZAH BINTI MORI">NOR AZAH BINTI MORI</option>
+                            <option value="MOHD FAEIZ BIN SANUSI">MOHD FAEIZ BIN SANUSI</option>
+                            <option value="KHAIRULAZMAN BIN DOLLAH">KHAIRULAZMAN BIN DOLLAH</option>
+                            <option value="ZULKARNAIN BINM. AYOB">ZULKARNAIN BINM. AYOB</option>
+                            <option value="MOHD NOOR RASHID BIN WAGIMAN">MOHD NOOR RASHID BIN WAGIMAN</option>
+                            <option value="MOHD HIJRAN BIN AHMAD IDRUS">MOHD HIJRAN BIN AHMAD IDRUS</option>
+                            <option value="MUZAFFAR AHMAD BIN ZAINAL ABIDIN">MUZAFFAR AHMAD BIN ZAINAL ABIDIN</option>
+                            <option value="NORSAADAH BINTI JAILANI">NORSAADAH BINTI JAILANI</option>
+                            <option value="NORMAZIDA BINTI AHMAD">NORMAZIDA BINTI AHMAD</option>
+                            <option value="RUMINI BINTI TUKIMAN">RUMINI BINTI TUKIMAN</option>
+                            <option value="PSPA LAILA BINTI OTHMAN">PSPA LAILA BINTI OTHMAN</option>
+                            <option value="NORAZLINAWATI BINTI MAHMOOD">NORAZLINAWATI BINTI MAHMOOD</option>
+                            <option value="NURUL NAJIHAH BINTI SAHLAN">NURUL NAJIHAH BINTI SAHLAN</option>
+                            <option value="ADLIN FAZLINDA BINTI ASNAN">ADLIN FAZLINDA BINTI ASNAN</option>
+                            <option value="SYAHMINA WARDAH BINTI SUARDI">SYAHMINA WARDAH BINTI SUARDI</option>
+                            <option value="ROSELINDA BINTI LAZIM">ROSELINDA BINTI LAZIM</option>
+                            <option value="DAYANG NURFARAHAIN FAEEZA BINTI HASSIM">DAYANG NURFARAHAIN FAEEZA BINTI HASSIM</option>
+                            <option value="NORZAIMAH BINTI ZAKARIA">NORZAIMAH BINTI ZAKARIA</option>
+                            <option value="RAZIDAH BINTI MOHAMAD">RAZIDAH BINTI MOHAMAD</option>
+                            <option value="NOOR HASLINDA BT. MOHD NASIRAN">NOOR HASLINDA BT. MOHD NASIRAN</option>
+                            <option value="SITI NOOR FAKHARIYAH BINTI MD SHAHID">SITI NOOR FAKHARIYAH BINTI MD SHAHID</option>
+                            <option value="VEETIYAH A/P SUROMUTHU">VEETIYAH A/P SUROMUTHU</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer Buttons & Guide Info -->
+            <div class="mt-auto p-4 border-t border-slate-100 bg-slate-50/50 space-y-3 shrink-0">
+                <div class="h-10 w-full flex items-center justify-between px-2 bg-white rounded-xl border border-slate-100">
+                    <div class="flex items-center space-x-2">
+                        <div class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                        <span class="text-xs font-bold text-slate-600">Aktif</span>
+                    </div>
+                    <button onclick="handleLogout()" class="text-xs font-bold text-red-500 hover:text-red-700 transition-colors flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket"></i> Log Keluar
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1 text-[10px] font-bold text-slate-500">
+                    <div class="flex items-center space-x-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>82-100 (A)</span>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                        <span>66-81 (B)</span>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                        <span>50-65 (C)</span>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        <span>35-49 (D)</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Dynamic Content Workspace Area -->
+        <main class="flex-1 flex flex-col overflow-y-auto bg-slate-50 p-6 space-y-6">
+
+            <!-- Tab Buttons / Navigation -->
+            <div class="flex space-x-1 bg-slate-200/60 p-1.5 rounded-xl self-start no-print">
+                <button onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-white text-slate-900 shadow-sm">
+                    <i class="fa-solid fa-chart-line mr-2"></i> Analisis Ringkasan
+                </button>
+                <button onclick="switchTab('tab-gradebook')" id="btn-tab-gradebook" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-list-check mr-2"></i> Pengisian & Kemas Kini Markah
+                </button>
+                <button onclick="switchTab('tab-reportcard')" id="btn-tab-reportcard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-file-invoice mr-2"></i> Slip Keputusan Murid
+                </button>
+            </div>
+
+            <!-- TAB 1: DASHBOARD OVERVIEW -->
+            <div id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Header Card info -->
+                <div class="bg-gradient-to-r from-primary-800 to-primary-700 rounded-2xl p-6 text-white shadow-xl shadow-primary-900/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div class="space-y-1">
+                        <span class="bg-primary-600/60 text-primary-100 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Laporan Aktif</span>
+                        <h2 class="text-2xl font-bold tracking-tight" id="dash-header-title">Analisis Markah: BAHASA MELAYU</h2>
+                        <p class="text-sm text-primary-200 font-medium">
+                            Tahun: <span class="text-white" id="dash-header-tahun">2026</span> | 
+                            Kelas: <span class="text-white" id="dash-header-kelas">1 AR-RAZI</span> | 
+                            Ujian: <span class="text-white" id="dash-header-ujian">PENTAKSIRAN SUMATIF 1</span> | 
+                            Guru: <span class="text-white" id="dash-header-guru">MAZUIN BINTI AHMAD KAMIL</span>
+                        </p>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="triggerPrint()" class="bg-white/10 hover:bg-white/20 text-white font-semibold py-2 px-4 rounded-xl text-sm transition-all flex items-center border border-white/10">
+                            <i class="fa-solid fa-print mr-2"></i> Cetak Analisis
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Metric Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Average Mark -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Purata Markah</span>
+                            <h3 id="stat-purata" class="text-3xl font-extrabold text-slate-900">71.2%</h3>
+                            <p class="text-xs text-emerald-600 font-semibold flex items-center">
+                                <i class="fa-solid fa-caret-up mr-1"></i> Prestasi Baik
+                            </p>
+                        </div>
+                        <div class="bg-blue-50 text-blue-600 p-4 rounded-2xl">
+                            <i class="fa-solid fa-calculator text-2xl"></i>
+                        </div>
+                    </div>
+
+                    <!-- Pass Rate -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Kadar Kelulusan</span>
+                            <h3 id="stat-lulus" class="text-3xl font-extrabold text-slate-900">92.5%</h3>
+                            <p class="text-xs text-slate-500 font-medium">Gred A hingga D lulus</p>
+                        </div>
+                        <div class="bg-emerald-50 text-emerald-600 p-4 rounded-2xl">
+                            <i class="fa-solid fa-square-poll-vertical text-2xl"></i>
+                        </div>
+                    </div>
+
+                    <!-- Best Student -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Markah Tertinggi</span>
+                            <h3 id="stat-tertinggi" class="text-3xl font-extrabold text-slate-900">98%</h3>
+                            <p id="stat-tertinggi-nama" class="text-xs text-slate-500 truncate max-w-[150px] font-medium">NUR AMIRA BINTI YUSOF</p>
+                        </div>
+                        <div class="bg-yellow-50 text-yellow-600 p-4 rounded-2xl">
+                            <i class="fa-solid fa-trophy text-2xl"></i>
+                        </div>
+                    </div>
+
+                    <!-- Total Students -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Jumlah Calon</span>
+                            <h3 id="stat-jumlah" class="text-3xl font-extrabold text-slate-900">30</h3>
+                            <p class="text-xs text-slate-500 font-medium">Murid berdaftar aktif</p>
+                        </div>
+                        <div class="bg-purple-50 text-purple-600 p-4 rounded-2xl">
+                            <i class="fa-solid fa-users text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphs and Distribution View -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Grade Distribution Visualization (Custom SVG chart & Bars) -->
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm lg:col-span-2 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Analisis Agihan Gred Murid</h3>
+                                    <p class="text-xs text-slate-500">Kekerapan murid mengikut pecahan gred UASA</p>
+                                </div>
+                                <span class="bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1 rounded-full">Sesi Semasa</span>
+                            </div>
+                            <!-- Bar Charts -->
+                            <div id="grade-bars-container" class="space-y-4">
+                                <!-- Will be dynamically generated with JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Classroom Assessment (PBD) Status -->
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Tahap Penguasaan PBD</h3>
+                                    <p class="text-xs text-slate-500">Agihan Tahap Penguasaan (TP1 - TP6)</p>
+                                </div>
+                            </div>
+                            
+                            <!-- PBD Donut Representation / Progress Blocks -->
+                            <div id="pbd-bars-container" class="space-y-3.5">
+                                <!-- Will be populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: GRADEBOOK (MAIN INTERACTIVE SPREADSHEET VIEW) -->
+            <div id="tab-gradebook" class="tab-content space-y-4 hidden">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    
+                    <!-- Table Header Actions -->
+                    <div class="p-5 border-b border-slate-200/80 bg-white flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-database text-primary-600 text-lg"></i>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Borang Pemasukan & Paparan Markah</h3>
+                                <p class="text-xs text-slate-500">Kemaskini secara auto simpan terus ke memori</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5 w-full sm:w-auto justify-end">
+                            <button onclick="addNewStudentPrompt()" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-xl text-sm transition-all flex items-center shadow-md shadow-primary-100">
+                                <i class="fa-solid fa-user-plus mr-2"></i> Tambah Murid
+                            </button>
+                            <button onclick="resetToSpreadsheetData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-xl text-sm transition-all flex items-center border border-slate-200/60">
+                                <i class="fa-solid fa-rotate-left mr-2"></i> Set Semula (Asal)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Gradebook Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <th class="py-3 px-6 text-center w-14">Bil</th>
+                                    <th class="py-3 px-6">Nama Murid</th>
+                                    <th class="py-3 px-6">No. Kad Pengenalan</th>
+                                    <th class="py-3 px-6 text-center w-36">Markah (UASA/Sumatif)</th>
+                                    <th class="py-3 px-6 text-center w-28">Gred</th>
+                                    <th class="py-3 px-6 text-center w-36">PBD Semasa</th>
+                                    <th class="py-3 px-6 text-center w-36">Markah Keseluruhan</th>
+                                    <th class="py-3 px-6 text-center w-20 no-print">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Will be dynamically generated -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Save Status Indicator -->
+                    <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-between items-center">
+                        <div class="flex items-center text-xs text-emerald-600 font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span>
+                            <span>Auto-save sedang berjalan. Perubahan disimpan ke pelayar tempatan.</span>
+                        </div>
+                        <span id="student-count-badge" class="bg-primary-50 text-primary-700 text-xs font-bold px-3 py-1 rounded-full"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: INDIVIDUAL REPORT CARD GENERATOR -->
+            <div id="tab-reportcard" class="tab-content hidden space-y-6">
+                
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 no-print">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Penjana Slip Keputusan Murid</h3>
+                        <p class="text-xs text-slate-500">Pilih nama murid untuk menjana slip laporan penilaian rasmi untuk dicetak</p>
+                    </div>
+                    <div class="flex items-center space-x-3 w-full md:w-auto">
+                        <div class="relative flex-1 md:w-72">
+                            <select id="report-student-select" onchange="generateReportCard()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary-600 focus:bg-white appearance-none cursor-pointer">
+                                <!-- Populated dynamically -->
+                            </select>
+                            <i class="fa-solid fa-chevron-down absolute right-4 top-3.5 text-slate-400 text-xs pointer-events-none"></i>
+                        </div>
+                        <button onclick="triggerPrint()" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition-all flex items-center shadow-md shadow-primary-100">
+                            <i class="fa-solid fa-print mr-2"></i> Cetak Slip
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Printable Report Card Container -->
+                <div id="report-card-container" class="bg-white rounded-2xl border border-slate-200 p-8 shadow-md max-w-3xl mx-auto print-area">
+                    <!-- Loaded dynamically in JS -->
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modals for adding student -->
+    <div id="add-student-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden transform transition-all">
+            <div class="bg-primary-700 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-base">Tambah Murid Baharu</h3>
+                <button onclick="closeAddStudentModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Nama Penuh Murid</label>
+                    <input type="text" id="new-stud-name" placeholder="cth: AMINAH BINTI ABDUL HALIM" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600 uppercase">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase">No. Kad Pengenalan</label>
+                    <input type="text" id="new-stud-ic" placeholder="cth: 151201-01-0204" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-500 uppercase">Markah (0-100)</label>
+                        <input type="number" id="new-stud-marks" min="0" max="100" placeholder="cth: 75" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-500 uppercase">PBD Semasa</label>
+                        <select id="new-stud-pbd" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600">
+                            <option value="TP1">TP1</option>
+                            <option value="TP2">TP2</option>
+                            <option value="TP3">TP3</option>
+                            <option value="TP4" selected>TP4</option>
+                            <option value="TP5">TP5</option>
+                            <option value="TP6">TP6</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-end space-x-3">
+                <button onclick="closeAddStudentModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">Batal</button>
+                <button onclick="saveNewStudent()" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-sm font-semibold transition-all shadow-md shadow-primary-100">Simpan Murid</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Javascript Logic -->
+    <script>
+        // PENGGUNA BERDAFTAR (DELIMa accounts mapping for 24 Teachers)
+        const SenaraiPengguna = {
+            guru: [
+                { email: 'g-mazuin@moe-dl.edu.my', password: 'jba2054', name: 'MAZUIN BINTI AHMAD KAMIL' },
+                { email: 'g-kamal@moe-dl.edu.my', password: 'jba2054', name: 'MOHD KAMAL BIN MOHD SHAH' },
+                { email: 'g-norazah@moe-dl.edu.my', password: 'jba2054', name: 'NOR AZAH BINTI MORI' },
+                { email: 'g-faeiz@moe-dl.edu.my', password: 'jba2054', name: 'MOHD FAEIZ BIN SANUSI' },
+                { email: 'g-khairulazman@moe-dl.edu.my', password: 'jba2054', name: 'KHAIRULAZMAN BIN DOLLAH' },
+                { email: 'g-zulkarnain@moe-dl.edu.my', password: 'jba2054', name: 'ZULKARNAIN BINM. AYOB' },
+                { email: 'g-noorrashid@moe-dl.edu.my', password: 'jba2054', name: 'MOHD NOOR RASHID BIN WAGIMAN' },
+                { email: 'g-hijran@moe-dl.edu.my', password: 'jba2054', name: 'MOHD HIJRAN BIN AHMAD IDRUS' },
+                { email: 'g-muzaffar@moe-dl.edu.my', password: 'jba2054', name: 'MUZAFFAR AHMAD BIN ZAINAL ABIDIN' },
+                { email: 'g-norsaadah@moe-dl.edu.my', password: 'jba2054', name: 'NORSAADAH BINTI JAILANI' },
+                { email: 'g-normazida@moe-dl.edu.my', password: 'jba2054', name: 'NORMAZIDA BINTI AHMAD' },
+                { email: 'g-rumini@moe-dl.edu.my', password: 'jba2054', name: 'RUMINI BINTI TUKIMAN' },
+                { email: 'g-pspalaila@moe-dl.edu.my', password: 'jba2054', name: 'PSPA LAILA BINTI OTHMAN' },
+                { email: 'g-norazlinawati@moe-dl.edu.my', password: 'jba2054', name: 'NORAZLINAWATI BINTI MAHMOOD' },
+                { email: 'g-nurulnajihah@moe-dl.edu.my', password: 'jba2054', name: 'NURUL NAJIHAH BINTI SAHLAN' },
+                { email: 'g-adlin@moe-dl.edu.my', password: 'jba2054', name: 'ADLIN FAZLINDA BINTI ASNAN' },
+                { email: 'g-syahmina@moe-dl.edu.my', password: 'jba2054', name: 'SYAHMINA WARDAH BINTI SUARDI' },
+                { email: 'g-roselinda@moe-dl.edu.my', password: 'jba2054', name: 'ROSELINDA BINTI LAZIM' },
+                { email: 'g-dayang@moe-dl.edu.my', password: 'jba2054', name: 'DAYANG NURFARAHAIN FAEEZA BINTI HASSIM' },
+                { email: 'g-norzaimah@moe-dl.edu.my', password: 'jba2054', name: 'NORZAIMAH BINTI ZAKARIA' },
+                { email: 'g-razidah@moe-dl.edu.my', password: 'jba2054', name: 'RAZIDAH BINTI MOHAMAD' },
+                { email: 'g-noorhaslinda@moe-dl.edu.my', password: 'jba2054', name: 'NOOR HASLINDA BT. MOHD NASIRAN' },
+                { email: 'g-sitinoor@moe-dl.edu.my', password: 'jba2054', name: 'SITI NOOR FAKHARIYAH BINTI MD SHAHID' },
+                { email: 'g-veetiyah@moe-dl.edu.my', password: 'jba2054', name: 'VEETIYAH A/P SUROMUTHU' }
+            ],
+            admin: [
+                { email: 'admin@moe-dl.edu.my', password: 'admin123', name: 'PENTADBIR SISTEM' }
+            ]
+        };
+
+        // MOCK DATABASE SPREADSHEET PENTAKSIRAN SUMATIF 1 2026
+        const initialMockStudents = [
+            { id: "1", name: "AHMAD SYAKIR BIN MAHMUD", ic: "160105-01-1403", marks: 88, pbd: "TP5" },
+            { id: "2", name: "ALYA BATRISYIA BINTI MOHD SHAFIE", ic: "160512-01-2092", marks: 92, pbd: "TP6" },
+            { id: "3", name: "ARIF FADHLULLAH BIN ZULKIFLI", ic: "160322-01-1055", marks: 74, pbd: "TP4" },
+            { id: "4", name: "CHONG WEI JIE", ic: "160204-01-1189", marks: 83, pbd: "TP5" },
+            { id: "5", name: "DIVYA A/P GANESAN", ic: "160918-01-1902", marks: 68, pbd: "TP4" },
+            { id: "6", name: "EZRA ISAAC BENJAMIN", ic: "160807-01-2201", marks: 54, pbd: "TP3" },
+            { id: "7", name: "FARIDAH BINTI ISMAIL", ic: "160401-01-0948", marks: 45, pbd: "TP3" },
+            { id: "8", name: "HARITH IRFAN BIN SHAHARUDDIN", ic: "160714-01-1259", marks: 79, pbd: "TP4" },
+            { id: "9", name: "IMRAN HAZIQ BIN MOHD RUSLAN", ic: "161130-01-1043", marks: 32, pbd: "TP2" },
+            { id: "10", name: "KARTINI BINTI KAMAL", ic: "160611-01-1394", marks: 85, pbd: "TP5" },
+            { id: "11", name: "LIM XIU LIN", ic: "161225-01-1644", marks: 95, pbd: "TP6" },
+            { id: "12", name: "MUHAMMAD AFIQ BIN ROSLI", ic: "161010-01-1537", marks: 61, pbd: "TP4" },
+            { id: "13", name: "MUHAMMAD DANISH BIN AZMAN", ic: "160228-01-1049", marks: 73, pbd: "TP4" },
+            { id: "14", name: "NUR FARHANA BINTI ZAKARIA", ic: "160315-01-1102", marks: 42, pbd: "TP3" },
+            { id: "15", name: "NURUL IMAN BINTI ABDUL HALIM", ic: "160520-01-2008", marks: 81, pbd: "TP5" },
+            { id: "16", name: "PRAVEEN A/L RAMAN", ic: "160728-01-1405", marks: 51, pbd: "TP3" },
+            { id: "17", name: "SARAH NAJWA BINTI MOHD NAZRI", ic: "160819-01-1896", marks: 38, pbd: "TP3" },
+            { id: "18", name: "TAN KIAN SENG", ic: "160130-01-1153", marks: 90, pbd: "TP5" },
+            { id: "19", name: "WAN NURUL AIN BINTI WAN AZMI", ic: "160418-01-1906", marks: 67, pbd: "TP4" },
+            { id: "20", name: "YUSUF BIN ABDUL KARIM", ic: "160905-01-1283", marks: 0, pbd: "TP1" }
+        ];
+
+        // Active Application State variables
+        let students = [];
+        let currentYear = "2026";
+        let currentKelas = "1 AR-RAZI";
+        let currentUjian = "PENTAKSIRAN SUMATIF 1";
+        let currentSubjek = "BAHASA MELAYU";
+        let currentGuru = "MAZUIN BINTI AHMAD KAMIL";
+        let currentUser = null;
+
+        // AUTHENTICATION LOGIC FUNCTIONS
+        function handleLogin(type) {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('login-error');
+            errorDiv.classList.add('hidden');
+
+            if (!email || !password) {
+                showError('Sila masukkan emel dan kata laluan.');
+                return;
+            }
+
+            if (!email.endsWith('@moe-dl.edu.my')) {
+                showError('Sila gunakan emel DELIMa yang sah (@moe-dl.edu.my)');
+                return;
+            }
+
+            const list = type === 'admin' ? SenaraiPengguna.admin : SenaraiPengguna.guru;
+            let found = list.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+
+            // Fail-safe logic: Sebarang emel DELIMa sah & password betul boleh mendaftar masuk sebagai Guru pertama
+            if (!found && password === 'jba2054' && type !== 'admin') {
+                found = { email: email, name: 'MAZUIN BINTI AHMAD KAMIL', role: 'Guru' };
+            }
+
+            if (found) {
+                currentUser = { 
+                    ...found, 
+                    role: type === 'admin' ? 'Admin' : (type === 'guru_kelas' ? 'Guru Kelas' : 'Guru') 
+                };
+                
+                // Simpan Sesi Pengguna
+                sessionStorage.setItem('current_user_sess_v2', JSON.stringify(currentUser));
+                
+                // Papar App utama, sembunyi login
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+
+                currentGuru = currentUser.name;
+                document.getElementById('current-user-name').innerText = currentGuru;
+                
+                const filterGuruEl = document.getElementById('filter-guru');
+                if (filterGuruEl) filterGuruEl.value = currentGuru;
+
+                initApp();
+                showToast(`Log masuk berjaya sebagai ${currentUser.role}: ${currentUser.name}!`, 'success');
+            } else {
+                showError(`Kredensial ${type === 'admin' ? 'Admin' : (type === 'guru_kelas' ? 'Guru Kelas' : 'Guru')} tidak sah.`);
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem('current_user_sess_v2');
+            document.getElementById('login-page').classList.remove('hidden');
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            showToast('Anda telah log keluar sistem.', 'info');
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('login-error');
+            errorDiv.innerText = msg;
+            errorDiv.classList.remove('hidden');
+        }
+
+        // Local Storage Initialization & Retrieval
+        function initApp() {
+            // Check session
+            const session = sessionStorage.getItem('current_user_sess_v2');
+            if (session) {
+                currentUser = JSON.parse(session);
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                currentGuru = currentUser.name;
+                document.getElementById('current-user-name').innerText = currentGuru;
+                
+                const filterGuruEl = document.getElementById('filter-guru');
+                if (filterGuruEl) filterGuruEl.value = currentGuru;
+            } else {
+                document.getElementById('login-page').classList.remove('hidden');
+                document.getElementById('app-container').classList.add('hidden');
+                return; // Block initialization until logged in
+            }
+
+            const storedData = localStorage.getItem('teacher_dashboard_db_v2');
+            if (storedData) {
+                students = JSON.parse(storedData);
+            } else {
+                students = [...initialMockStudents];
+                saveToLocalStorage();
+            }
+
+            // Sync selectors inside UI on initial startup
+            document.getElementById('filter-tahun').value = currentYear;
+            document.getElementById('filter-kelas').value = currentKelas;
+            document.getElementById('filter-ujian').value = currentUjian;
+            document.getElementById('filter-subjek').value = currentSubjek;
+
+            updateUI();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('teacher_dashboard_db_v2', JSON.stringify(students));
+        }
+
+        function resetToSpreadsheetData() {
+            students = [...initialMockStudents];
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        // Setup DOM event listeners for tapisan/filters
+        function setupEventListeners() {
+            document.getElementById('filter-tahun').addEventListener('change', (e) => {
+                currentYear = e.target.value;
+                updateUI();
+            });
+            document.getElementById('filter-kelas').addEventListener('change', (e) => {
+                currentKelas = e.target.value;
+                updateUI();
+            });
+            document.getElementById('filter-ujian').addEventListener('change', (e) => {
+                currentUjian = e.target.value;
+                updateUI();
+            });
+            document.getElementById('filter-subjek').addEventListener('change', (e) => {
+                currentSubjek = e.target.value;
+                updateUI();
+            });
+            document.getElementById('filter-guru').addEventListener('change', (e) => {
+                currentGuru = e.target.value;
+                document.getElementById('current-user-name').innerText = currentGuru;
+                updateUI();
+            });
+        }
+
+        // Calculation of UASA Grades based on user rules
+        function calculateGred(marks) {
+            const score = parseFloat(marks);
+            if (isNaN(score)) return { grade: "F", color: "bg-rose-500", text: "TIDAK MENGUASAI" };
+            if (score >= 82 && score <= 100) return { grade: "A", color: "bg-emerald-500", text: "CEMERLANG" };
+            if (score >= 66 && score <= 81) return { grade: "B", color: "bg-teal-500", text: "KEPUJIAN" };
+            if (score >= 50 && score <= 65) return { grade: "C", color: "bg-sky-500", text: "MEMUASKAN" };
+            if (score >= 35 && score <= 49) return { grade: "D", color: "bg-amber-500", text: "MENCAPAI TAHAP MINIMUM" };
+            if (score >= 1 && score <= 34) return { grade: "E", color: "bg-orange-500", text: "BELUM MENCAPAI TAHAP MINIMUM" };
+            return { grade: "F", color: "bg-rose-500", text: "TIDAK MENGUASAI" };
+        }
+
+        // Overall mark computation. Formula: 80% Exam Mark + 20% (PBD Stage value normalized to 100)
+        function calculateOverallMark(marks, pbd) {
+            const score = parseFloat(marks) || 0;
+            const pbdValue = parseInt(pbd.replace('TP', '')) || 0;
+            const normalizedPbd = (pbdValue / 6) * 100;
+            const overall = (score * 0.8) + (normalizedPbd * 0.2);
+            return Math.round(overall);
+        }
+
+        // Update UI View Elements & Sync state across dashboards
+        function updateUI() {
+            // Update titles
+            document.getElementById('dash-header-title').innerText = `Analisis Markah: ${currentSubjek}`;
+            document.getElementById('dash-header-tahun').innerText = currentYear;
+            document.getElementById('dash-header-kelas').innerText = currentKelas;
+            document.getElementById('dash-header-ujian').innerText = currentUjian;
+            document.getElementById('dash-header-guru').innerText = currentGuru;
+
+            // Render views
+            renderGradebookTable();
+            renderDashboardStats();
+            populateReportStudentSelect();
+            generateReportCard();
+        }
+
+        // Render Dashboard tab calculations & graphs
+        function renderDashboardStats() {
+            if (students.length === 0) return;
+
+            // Metrics
+            let totalMarks = 0;
+            let highestMark = -1;
+            let highestStudent = "";
+            let passedCount = 0; // Gred A, B, C, D are passes
+
+            const gradeCount = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+            const pbdCount = { TP1: 0, TP2: 0, TP3: 0, TP4: 0, TP5: 0, TP6: 0 };
+
+            students.forEach(s => {
+                const mark = parseFloat(s.marks) || 0;
+                totalMarks += mark;
+                
+                if (mark > highestMark) {
+                    highestMark = mark;
+                    highestStudent = s.name;
+                }
+
+                const gradeInfo = calculateGred(mark);
+                gradeCount[gradeInfo.grade]++;
+
+                if (["A", "B", "C", "D"].includes(gradeInfo.grade)) {
+                    passedCount++;
+                }
+
+                if (pbdCount[s.pbd] !== undefined) {
+                    pbdCount[s.pbd]++;
+                }
+            });
+
+            const avgMark = totalMarks / students.length;
+            const passRate = (passedCount / students.length) * 100;
+
+            // Set metric texts
+            document.getElementById('stat-purata').innerText = `${avgMark.toFixed(1)}%`;
+            document.getElementById('stat-lulus').innerText = `${passRate.toFixed(1)}%`;
+            document.getElementById('stat-tertinggi').innerText = `${highestMark}%`;
+            document.getElementById('stat-tertinggi-nama').innerText = highestStudent;
+            document.getElementById('stat-jumlah').innerText = students.length;
+
+            // Render custom Grade Distribution visualizer
+            const gradeContainer = document.getElementById('grade-bars-container');
+            gradeContainer.innerHTML = "";
+
+            const grades = [
+                { key: 'A', label: 'Cemerlang (Gred A)', color: 'bg-emerald-500' },
+                { key: 'B', label: 'Kepujian (Gred B)', color: 'bg-teal-500' },
+                { key: 'C', label: 'Memuaskan (Gred C)', color: 'bg-sky-500' },
+                { key: 'D', label: 'Mencapai Tahap Min (Gred D)', color: 'bg-amber-500' },
+                { key: 'E', label: 'Belum Mencapai Tahap Min (Gred E)', color: 'bg-orange-500' },
+                { key: 'F', label: 'Tidak Menguasai (Gred F)', color: 'bg-rose-500' }
+            ];
+
+            grades.forEach(g => {
+                const count = gradeCount[g.key];
+                const percentage = students.length > 0 ? (count / students.length) * 100 : 0;
+
+                gradeContainer.innerHTML += `
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-semibold">
+                            <span class="text-slate-700">${g.label}</span>
+                            <span class="text-slate-500">${count} Calon (${percentage.toFixed(0)}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div class="${g.color} h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Render Classroom assessment distribution
+            const pbdContainer = document.getElementById('pbd-bars-container');
+            pbdContainer.innerHTML = "";
+
+            Object.keys(pbdCount).reverse().forEach(key => {
+                const count = pbdCount[key];
+                const percentage = students.length > 0 ? (count / students.length) * 100 : 0;
+
+                pbdContainer.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-slate-700">${key}</span>
+                            <span class="text-slate-500">${count} orang (${percentage.toFixed(0)}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div class="bg-primary-600 h-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Render main grid with inputs for easy grade assessment
+        function renderGradebookTable() {
+            const tbody = document.getElementById('student-table-body');
+            tbody.innerHTML = "";
+
+            students.forEach((s, index) => {
+                const gredObj = calculateGred(s.marks);
+                const overallMark = calculateOverallMark(s.marks, s.pbd);
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50/50 transition-all">
+                        <td class="py-3.5 px-6 text-center text-xs font-bold text-slate-400">${index + 1}</td>
+                        <td class="py-3.5 px-6 font-semibold text-slate-900">${s.name}</td>
+                        <td class="py-3.5 px-6 font-mono text-xs text-slate-500">${s.ic}</td>
+                        <td class="py-3.5 px-6 text-center">
+                            <input type="number" min="0" max="100" value="${s.marks}" 
+                                onchange="updateStudentMark('${s.id}', this.value)" 
+                                class="w-20 bg-slate-50 border border-slate-200 focus:bg-white focus:ring-2 focus:ring-primary-600 rounded-lg py-1 px-2.5 text-center font-bold text-slate-800 focus:outline-none transition-all">
+                        </td>
+                        <td class="py-3.5 px-6 text-center">
+                            <span class="${gredObj.color} text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm block w-20 mx-auto text-center uppercase">
+                                Gred ${gredObj.grade}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-6 text-center">
+                            <select onchange="updateStudentPBD('${s.id}', this.value)" 
+                                class="bg-slate-50 border border-slate-200 focus:bg-white focus:ring-2 focus:ring-primary-600 rounded-lg py-1 px-2 text-xs font-semibold text-slate-700 focus:outline-none transition-all cursor-pointer">
+                                <option value="TP1" ${s.pbd === 'TP1' ? 'selected' : ''}>TP1</option>
+                                <option value="TP2" ${s.pbd === 'TP2' ? 'selected' : ''}>TP2</option>
+                                <option value="TP3" ${s.pbd === 'TP3' ? 'selected' : ''}>TP3</option>
+                                <option value="TP4" ${s.pbd === 'TP4' ? 'selected' : ''}>TP4</option>
+                                <option value="TP5" ${s.pbd === 'TP5' ? 'selected' : ''}>TP5</option>
+                                <option value="TP6" ${s.pbd === 'TP6' ? 'selected' : ''}>TP6</option>
+                            </select>
+                        </td>
+                        <td class="py-3.5 px-6 text-center font-extrabold text-primary-700 text-sm">
+                            ${overallMark}%
+                        </td>
+                        <td class="py-3.5 px-6 text-center no-print">
+                            <button onclick="deleteStudent('${s.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-all" title="Padam Murid">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('student-count-badge').innerText = `Jumlah: ${students.length} Murid`;
+        }
+
+        // Inline inputs handler functions
+        function updateStudentMark(id, val) {
+            let numVal = parseInt(val);
+            if (isNaN(numVal)) numVal = 0;
+            if (numVal > 100) numVal = 100;
+            if (numVal < 0) numVal = 0;
+
+            students = students.map(s => s.id === id ? { ...s, marks: numVal } : s);
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        function updateStudentPBD(id, val) {
+            students = students.map(s => s.id === id ? { ...s, pbd: val } : s);
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        // Navigation tab actions
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'hover:text-slate-900');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
+            activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        }
+
+        // Add New student logic
+        function addNewStudentPrompt() {
+            document.getElementById('add-student-modal').classList.remove('hidden');
+        }
+
+        function closeAddStudentModal() {
+            document.getElementById('add-student-modal').classList.add('hidden');
+            // reset fields
+            document.getElementById('new-stud-name').value = '';
+            document.getElementById('new-stud-ic').value = '';
+            document.getElementById('new-stud-marks').value = '';
+        }
+
+        function saveNewStudent() {
+            const name = document.getElementById('new-stud-name').value.trim().toUpperCase();
+            const ic = document.getElementById('new-stud-ic').value.trim();
+            const marksInput = document.getElementById('new-stud-marks').value;
+            const pbd = document.getElementById('new-stud-pbd').value;
+
+            if (!name || !ic) {
+                alert("Sila isi Nama Penuh dan No. Kad Pengenalan murid.");
+                return;
+            }
+
+            let marks = parseInt(marksInput);
+            if (isNaN(marks)) marks = 0;
+
+            const newStud = {
+                id: Date.now().toString(),
+                name: name,
+                ic: ic,
+                marks: marks,
+                pbd: pbd
+            };
+
+            students.push(newStud);
+            saveToLocalStorage();
+            closeAddStudentModal();
+            updateUI();
+        }
+
+        function deleteStudent(id) {
+            if (confirm("Adakah anda pasti ingin memadam murid ini daripada senarai?")) {
+                students = students.filter(s => s.id !== id);
+                saveToLocalStorage();
+                updateUI();
+            }
+        }
+
+        // Populate report card selection dropdown
+        function populateReportStudentSelect() {
+            const select = document.getElementById('report-student-select');
+            const savedValue = select.value;
+            select.innerHTML = "";
+
+            if (students.length === 0) {
+                select.innerHTML = `<option value="">Tiada murid berdaftar</option>`;
+                return;
+            }
+
+            students.forEach(s => {
+                select.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+            });
+
+            if (savedValue && students.some(s => s.id === savedValue)) {
+                select.value = savedValue;
+            }
+        }
+
+        // Generates an beautiful official looking printable report card
+        function generateReportCard() {
+            const container = document.getElementById('report-card-container');
+            const select = document.getElementById('report-student-select');
+            const studentId = select.value;
+
+            if (!studentId) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-address-card text-5xl mb-4 text-slate-300"></i>
+                        <p class="font-medium">Sila pilih nama murid terlebih dahulu untuk menjana slip keputusan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const gredObj = calculateGred(student.marks);
+            const overallMark = calculateOverallMark(student.marks, student.pbd);
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- School Header -->
+                    <div class="flex items-center justify-between border-b-2 border-slate-800 pb-5">
+                        <div class="flex items-center space-x-4">
+                            <div class="bg-primary-900 text-white w-14 h-14 rounded-xl flex items-center justify-center font-bold text-2xl shadow-sm">
+                                SK
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900 uppercase">Sekolah Kebangsaan Malaysia</h2>
+                                <p class="text-xs text-slate-500 font-medium">Kementerian Pendidikan Malaysia</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Sesi Penilaian Akademik & Pentaksiran</p>
+                            </div>
+                        </div>
+                        <div class="text-right text-xs text-slate-500 font-semibold space-y-0.5">
+                            <p>SULIT & PERSENDIRIAN</p>
+                            <p class="text-slate-900">Sesi Akademik: ${currentYear}</p>
+                        </div>
+                    </div>
+
+                    <!-- Student Particulars Details -->
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Butiran Calon Murid</h3>
+                        <div class="grid grid-cols-2 gap-x-6 gap-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200/60 text-xs">
+                            <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                                <span class="text-slate-400 font-medium">Nama Murid:</span>
+                                <span class="font-bold text-slate-900 text-right max-w-[200px] truncate">${student.name}</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-100 pb-1.5">
+                                <span class="text-slate-400 font-medium">No. Kad Pengenalan:</span>
+                                <span class="font-mono font-bold text-slate-900">${student.ic}</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-100 sm:border-0 pb-1.5 sm:pb-0">
+                                <span class="text-slate-400 font-medium">Pilihan Kelas:</span>
+                                <span class="font-bold text-slate-900">${currentKelas}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400 font-medium">Jenis Ujian:</span>
+                                <span class="font-bold text-slate-900">${currentUjian}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subject Grades Table Report -->
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ringkasan Keputusan Pencapaian</h3>
+                        <table class="w-full border border-slate-200 rounded-xl overflow-hidden text-xs text-left">
+                            <thead class="bg-slate-100 font-bold text-slate-700">
+                                <tr>
+                                    <th class="py-3 px-4 border-b border-slate-200">Mata Pelajaran</th>
+                                    <th class="py-3 px-4 border-b border-slate-200 text-center">Markah Ujian</th>
+                                    <th class="py-3 px-4 border-b border-slate-200 text-center">Gred Pencapaian</th>
+                                    <th class="py-3 px-4 border-b border-slate-200 text-center">PBD Semasa</th>
+                                    <th class="py-3 px-4 border-b border-slate-200 text-center">Markah Keseluruhan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 font-medium">
+                                <tr>
+                                    <td class="py-4 px-4 font-bold text-slate-900">${currentSubjek}</td>
+                                    <td class="py-4 px-4 text-center text-sm font-semibold">${student.marks}%</td>
+                                    <td class="py-4 px-4 text-center">
+                                        <span class="inline-block bg-primary-100 text-primary-800 px-2.5 py-1 rounded text-[11px] font-bold">
+                                            GRED ${gredObj.grade}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-4 text-center font-bold text-slate-700">${student.pbd}</td>
+                                    <td class="py-4 px-4 text-center text-sm font-extrabold text-primary-700">${overallMark}%</td>
+                                </tr>
+                                <!-- Filler empty rows representation to look authentic -->
+                                <tr class="text-slate-300">
+                                    <td class="py-3 px-4 italic">Subjek Lain (Belum dinilai)</td>
+                                    <td class="py-3 px-4 text-center">-</td>
+                                    <td class="py-3 px-4 text-center">-</td>
+                                    <td class="py-3 px-4 text-center">-</td>
+                                    <td class="py-3 px-4 text-center">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Performance Evaluation Remarks -->
+                    <div class="bg-primary-50/50 p-5 rounded-xl border border-primary-100 space-y-2">
+                        <h4 class="text-xs font-bold text-primary-900 uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-comment-dots mr-2 text-primary-700"></i> Ulasan & Deskripsi Pencapaian
+                        </h4>
+                        <p class="text-xs text-slate-700 leading-relaxed font-medium">
+                            Murid menunjukkan pencapaian bertaraf <strong class="text-primary-800">${gredObj.text}</strong> dalam ujian ini. 
+                            Gred keseluruhan dikira berlandaskan kombinasi 80% markah peperiksaan bertulis berserta 20% wajaran penguasaan PBD semasa (${student.pbd}). 
+                            Usaha berterusan amat digalakkan bagi mengekalkan serta meningkatkan tahap kefahaman akademik murid ke peringkat cemerlang.
+                        </p>
+                    </div>
+
+                    <!-- Sign-off Block Area -->
+                    <div class="grid grid-cols-2 gap-12 pt-10 text-xs text-slate-600 font-semibold">
+                        <div class="space-y-12">
+                            <p class="border-b border-slate-300 pb-1.5 w-48"></p>
+                            <div>
+                                <p class="text-slate-900 uppercase">${currentGuru}</p>
+                                <p class="text-slate-400 font-medium">Guru Mata Pelajaran</p>
+                            </div>
+                        </div>
+                        <div class="space-y-12 flex flex-col items-end text-right">
+                            <p class="border-b border-slate-300 pb-1.5 w-48"></p>
+                            <div class="w-48 text-left">
+                                <p class="text-slate-900 uppercase">Guru Besar / PK Pentaksiran</p>
+                                <p class="text-slate-400 font-medium">SK Malaysia</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Action helper for Printing and PDF generation
+        function triggerPrint() {
+            window.print();
+        }
+
+        // Initialize active state on document load
+        window.onload = function() {
+            setupEventListeners();
+            initApp();
+        };
+    </script>
+</body>
+</html>
